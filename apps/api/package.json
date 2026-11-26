@@ -1,0 +1,25 @@
+{
+  "name": "@oracle/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsx watch src/index.ts",
+    "start": "node dist/index.js",
+    "test": "tsc -p tsconfig.json && node --test dist/seed/seed.test.js dist/resolve.test.js dist/images.test.js",
+    "reseed": "tsx src/reseed.ts"
+  },
+  "dependencies": {
+    "@fastify/cors": "^11.1.0",
+    "@oracle/engine": "0.1.0",
+    "fastify": "^5.6.2",
+    "mongodb": "^6.21.0",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3"
+  }
+}

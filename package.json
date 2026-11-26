@@ -1,0 +1,22 @@
+{
+  "name": "oracle-machine",
+  "private": true,
+  "version": "0.1.0",
+  "description": "A desk for Tarot, Lenormand, the I Ching, and an Ifá study simulator, driven by one entropy engine.",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "npm run build -w @oracle/engine && npm run build -w @oracle/api && npm run build -w @oracle/web",
+    "test": "npm run build -w @oracle/engine && npm run build -w @oracle/api && npm test -w @oracle/engine && npm test -w @oracle/api",
+    "dev": "npm run build -w @oracle/engine && concurrently -n engine,api,web -c yellow,cyan,magenta \"npm run dev -w @oracle/engine\" \"npm run dev -w @oracle/api\" \"npm run dev -w @oracle/web\"",
+    "reseed": "npm run build -w @oracle/engine && npm run reseed -w @oracle/api"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}

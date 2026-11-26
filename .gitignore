@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env
+data/*
+!data/.gitkeep
+*.log
+.DS_Store
+apps/web/dist/
+packages/oracle-engine/dist/
+apps/api/dist/
