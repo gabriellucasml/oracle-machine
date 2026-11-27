@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../api";
 import { Face } from "../components/Faces";
+import { MethodIcon, methodHasIcon } from "../components/MethodIcon";
 import type { Method, Snap } from "../types";
 
 const IMAGE_TYPES: Record<string, string> = {
@@ -35,6 +36,17 @@ export function LibraryPage() {
   const [error, setError] = useState("");
   const [saved, setSaved] = useState("");
   const [uploading, setUploading] = useState(false);
+  const detailRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    if (!selected) return;
+    detailRef.current?.focus();
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setSelected(null);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selected?.key]);
 
   useEffect(() => {
     api.methods().then((body) => setMethods(body.methods)).catch((caught: unknown) => {
@@ -110,7 +122,9 @@ export function LibraryPage() {
         <div className="plates">
           {methods.map((item) => (
             <Link key={item.slug} className="plate" to={`/library/${item.slug}`}>
-              <small>{item.tradition}</small>
+              <span className="plate-mark">
+                {methodHasIcon(item.tradition) ? <MethodIcon tradition={item.tradition} /> : <small>{item.tradition}</small>}
+              </span>
               <strong>{item.name}</strong>
               <small>{item.objectCount ?? 0}</small>
             </Link>
@@ -122,6 +136,11 @@ export function LibraryPage() {
 
   return (
     <section>
+      {method && (
+        <div className="page-mark" aria-hidden="true">
+          <MethodIcon tradition={method.tradition} />
+        </div>
+      )}
       <p className="eyebrow">Library</p>
       <h1>{method?.name ?? "Library"}</h1>
       {method && <p className="framing">{method.framing}</p>}
@@ -141,10 +160,16 @@ export function LibraryPage() {
           </label>
         )}
       </div>
-      <div className="library-layout">
+      <div className={selected ? "library-layout has-detail" : "library-layout"}>
         <div className="library-grid">
           {shown.map((object) => (
-            <button key={object.key} className="object-card" type="button" onClick={() => setSelected(object)}>
+            <button
+              key={object.key}
+              className={selected?.key === object.key ? "object-card on" : "object-card"}
+              type="button"
+              aria-pressed={selected?.key === object.key}
+              onClick={() => setSelected((current) => (current?.key === object.key ? null : object))}
+            >
               <strong>{object.name}</strong>
               <br />
               <span className="quiet">{object.keywords.slice(0, 3).join(" · ")}</span>
@@ -153,43 +178,57 @@ export function LibraryPage() {
         </div>
         {selected && method && (
           <form
+            ref={detailRef}
             className="library-detail"
+            tabIndex={-1}
+            aria-label={`Revise ${selected.name}`}
             onSubmit={(event) => {
               event.preventDefault();
               void save(selected).catch((caught: unknown) => setError(caught instanceof Error ? caught.message : "The revision was not saved."));
             }}
           >
-            <div className={`mini-face deck-${method.presentation}`}>
-              <Face object={selected} presentation={method.presentation} />
+            <div className="library-detail-bar">
+              <div className="library-detail-title">
+                <span className="eyebrow">Revise</span>
+                <h2>{selected.name || "Untitled"}</h2>
+              </div>
+              <button className="detail-close" type="button" onClick={() => setSelected(null)}>Close</button>
             </div>
-            <label>
-              <span>Image</span>
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif"
-                disabled={uploading}
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  event.target.value = "";
-                  if (file) void uploadImage(selected, file);
-                }}
-              />
-            </label>
-            <p className="quiet">JPEG, PNG, WebP, or GIF, up to 4 MB.{uploading ? " Sending the image." : ""}</p>
-            {selected.assets.imageUrl && (
-              <button
-                className="ghost"
-                type="button"
-                disabled={uploading}
-                onClick={() => {
-                  setSaved("");
-                  setError("");
-                  setSelected({ ...selected, assets: { ...selected.assets, imageUrl: "" } });
-                }}
-              >
-                Clear image
-              </button>
-            )}
+            <div className={`detail-portrait deck-${method.presentation}`}>
+              <div className="mini-face">
+                <Face object={selected} presentation={method.presentation} />
+              </div>
+            </div>
+            <div className="detail-tools">
+              <label className="ghost detail-file">
+                <span>{selected.assets.imageUrl ? "Replace image" : "Add image"}</span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  disabled={uploading}
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    event.target.value = "";
+                    if (file) void uploadImage(selected, file);
+                  }}
+                />
+              </label>
+              {selected.assets.imageUrl && (
+                <button
+                  className="ghost"
+                  type="button"
+                  disabled={uploading}
+                  onClick={() => {
+                    setSaved("");
+                    setError("");
+                    setSelected({ ...selected, assets: { ...selected.assets, imageUrl: "" } });
+                  }}
+                >
+                  Clear image
+                </button>
+              )}
+            </div>
+            <p className="quiet">{uploading ? "Sending the image." : "JPEG, PNG, WebP, or GIF, up to 4 MB."}</p>
             <label>
               <span>Name</span>
               <input value={selected.name} onChange={(event) => setSelected({ ...selected, name: event.target.value })} />
@@ -211,7 +250,7 @@ export function LibraryPage() {
                 <textarea value={selected.reversedText} onChange={(event) => setSelected({ ...selected, reversedText: event.target.value })} />
               </label>
             )}
-            <div className="row">
+            <div className="detail-actions">
               <button className="primary" type="submit" disabled={uploading}>Revise</button>
               {saved && <span className="quiet">{saved}</span>}
             </div>

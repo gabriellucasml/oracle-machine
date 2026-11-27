@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
+import { MethodIcon, methodHasIcon } from "../components/MethodIcon";
 import type { EngineInfo, Method, ReadingSummary } from "../types";
 
 export function HomePage() {
@@ -27,10 +28,12 @@ export function HomePage() {
         <p className="quiet">Choose a system. The engine shuffles, throws, or builds the figure. A model speaks if you have given it one. Otherwise the book on the desk does.</p>
       </section>
       {error && <p className="error">{error}</p>}
-      <div className="plates">
+      <div className="plates desk-plates">
         {methods.map((method) => (
           <Link key={method.slug} className="plate" to={`/cast/${method.slug}`}>
-            <small>{method.tradition}</small>
+            <span className="plate-mark">
+              {methodHasIcon(method.tradition) ? <MethodIcon tradition={method.tradition} /> : <small>{method.tradition}</small>}
+            </span>
             <div>
               <strong>{method.name}</strong>
               <span>{method.summary}</span>

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { api } from "../api";
 import type { Draw, Interpretation, Reading } from "../types";
 import { Face, HexagramFace, OduFace } from "./Faces";
+import { MethodIcon } from "./MethodIcon";
 
 function receiptLine(reading: Reading): string {
   const remote = {
@@ -53,6 +54,9 @@ export function Reveal({ reading, fresh }: { reading: Reading; fresh?: boolean }
 
   return (
     <div className="reveal">
+      <div className="page-mark" aria-hidden="true">
+        <MethodIcon tradition={reading.method.tradition} />
+      </div>
       <header className="reveal-head">
         <p className="eyebrow">{reading.method.name}</p>
         <h2>{reading.question || reading.spread.name}</h2>

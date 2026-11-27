@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../api";
+import { MethodIcon } from "../components/MethodIcon";
 import { Reveal } from "../components/Reveal";
 import { RitualField } from "../components/RitualField";
 import type { MechanicId, Method, Reading, RitualSample } from "../types";
@@ -59,6 +60,9 @@ export function CastPage() {
 
   return (
     <section className="setup">
+      <div className="page-mark" aria-hidden="true">
+        <MethodIcon tradition={method.tradition} />
+      </div>
       <p className="eyebrow">Cartomant</p>
       <h1>{method.name}</h1>
       <p className="framing">{method.framing}</p>
@@ -104,7 +108,13 @@ export function CastPage() {
         </>
       ) : (
         <>
-          <RitualField busy={busy} onCut={(samples, entropy) => void cut(samples, entropy)} />
+          <RitualField
+            busy={busy}
+            tradition={method.tradition}
+            mechanic={mechanic}
+            pickCount={method.spreads.find((spread) => spread.id === spreadId)?.positions.length ?? 3}
+            onCut={(samples, entropy) => void cut(samples, entropy)}
+          />
           <button className="ghost" type="button" onClick={() => setPhase("setup")}>Return to the question</button>
         </>
       )}

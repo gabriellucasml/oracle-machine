@@ -1,3 +1,4 @@
+import { OpeleCord, placeSeeds } from "../ritual/OpeleParts";
 import type { Snap } from "../types";
 
 function textOf(meta: Record<string, unknown>, key: string): string {
@@ -184,23 +185,12 @@ export function HexagramFace({
 export function OduFace({ right, left }: { right: string; left: string }) {
   return (
     <figure className="odu-face">
-      <Column bits={left} label="Left" />
-      <Column bits={right} label="Right · first" />
+      <svg className="opele" viewBox="56 8 88 158" role="img" aria-label="Ọ̀pẹ̀lẹ̀ chain">
+        <OpeleCord />
+        {placeSeeds(left, -32)}
+        {placeSeeds(right, 32)}
+      </svg>
     </figure>
-  );
-}
-
-function Column({ bits, label }: { bits: string; label: string }) {
-  return (
-    <div className="odu-col">
-      {bits.split("").map((bit, index) => (
-        <i key={index} className={bit === "1" ? "single" : "double"} aria-hidden="true">
-          <span />
-          {bit === "0" && <span />}
-        </i>
-      ))}
-      <small>{label}</small>
-    </div>
   );
 }
 
