@@ -1,0 +1,10 @@
+#!/bin/sh
+# docker compose, with docker-compose.gpu.yml merged when the daemon lists an NVIDIA GPU.
+set -eu
+cd "$(dirname "$0")/.."
+
+if docker info 2>/dev/null | grep -Eq 'nvidia.com/gpu|Runtimes:.*[[:space:]]nvidia([[:space:]]|$)|Default Runtime: nvidia'; then
+  exec docker compose -f docker-compose.yml -f docker-compose.gpu.yml "$@"
+fi
+
+exec docker compose "$@"

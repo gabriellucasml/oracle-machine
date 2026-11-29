@@ -208,9 +208,11 @@ textarea { min-height: 7rem; resize: vertical; }
   border-radius: 1rem;
   border: 1px solid var(--line);
   overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
 }
 .field:focus-visible { box-shadow: 0 0 0 2px var(--gold); }
-.ring, .trail { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ring, .trail { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .ring circle { fill: none; stroke: rgba(215, 181, 122, 0.25); stroke-width: 0.6; }
 .ring .progress { stroke: var(--gold); stroke-width: 1.1; transform: rotate(-90deg); transform-origin: 50% 50%; }
 .trail path { fill: none; stroke: var(--gold); stroke-width: 1.4; opacity: 0.8; }
@@ -220,34 +222,58 @@ textarea { min-height: 7rem; resize: vertical; }
   height: var(--card-h);
   pointer-events: none;
 }
-.ritual-stack {
+.ritual-step {
   position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
+  z-index: 60;
+  top: 0.7rem;
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
   pointer-events: none;
 }
-.ritual-stack-card { position: absolute; }
-.ritual-packets {
+.ritual-body {
   position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-}
-.ritual-packet {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  translate: -50% -50%;
+  left: 0;
+  top: 0;
+  margin: 0;
+  padding: 0;
   border: 0;
   background: transparent;
-  padding: 0;
-  transition: transform 0.55s ease;
+  pointer-events: none;
+  transform-origin: center center;
 }
-.ritual-packets.is-pick .ritual-packet { cursor: pointer; }
-.ritual-packets.is-pick .ritual-packet:hover .ocard-back,
-.ritual-packets.is-pick .ritual-packet:focus-visible .ocard-back {
-  box-shadow: var(--shadow), inset 0 0 0 1px var(--gold);
+button.ritual-body {
+  pointer-events: auto;
+  cursor: pointer;
+}
+.ritual-body.is-dim { opacity: 0.38; }
+.ritual-pile {
+  position: relative;
+  display: block;
+  width: var(--card-w);
+  height: var(--card-h);
+}
+.ritual-pile-card { position: absolute; left: 0; top: 0; }
+.ritual-pile-name {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 0.35rem);
+  color: var(--gold);
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-align: center;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+.ritual-packet:hover .ritual-pile-card,
+.ritual-packet:focus-visible .ritual-pile-card {
+  box-shadow:
+    var(--shadow),
+    inset 0 0 0 1px var(--gold),
+    inset 0 0 0 5px var(--bg),
+    inset 0 0 0 6.5px rgba(230, 226, 216, 0.22);
 }
 .ritual-slashes {
   position: absolute;
@@ -261,111 +287,72 @@ textarea { min-height: 7rem; resize: vertical; }
   stroke-width: 1.4;
   stroke-linecap: round;
 }
+.ritual-slashes .ritual-guide {
+  stroke: rgba(215, 181, 122, 0.4);
+  stroke-dasharray: 7 9;
+}
 
 .ritual-fan-stage { aspect-ratio: 16 / 10; }
-.ritual-fan {
-  position: absolute;
-  left: 50%;
-  bottom: 8%;
-  width: 0;
-  height: 0;
-}
-.ritual-fan-card {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  border: 0;
-  background: transparent;
-  padding: 0;
-  opacity: 0;
-  transform-origin: 50% 100%;
-  transition: transform 0.55s ease, opacity 0.55s ease;
-}
 .ritual-fan-card .ritual-card-back {
   width: calc(var(--card-w) * 0.55);
   height: calc(var(--card-h) * 0.55);
 }
-.ritual-fan-card.is-open { opacity: 1; }
-.ritual-fan-card.is-lifted { z-index: 2; }
-.ritual-fan-card:disabled { cursor: default; }
+.ritual-fan-card.is-lifted { z-index: 40; }
 
-.ritual-coins { display: grid; place-items: center; }
-.ritual-coin-set {
-  position: relative;
-  width: 9rem;
-  height: 9rem;
-  transition: transform 0.12s ease;
+.ritual-coins {
+  perspective: 560px;
 }
-.ritual-coin-set.is-dropped { transition: transform 0.55s ease; }
+.ritual-coin-body {
+  transform-style: preserve-3d;
+}
+.ritual-coin-body.is-flipping .ritual-coin {
+  filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.35));
+}
 .ritual-coin {
-  position: absolute;
   width: 3.4rem;
   height: 3.4rem;
   color: var(--gold);
+  display: block;
+  transform-style: preserve-3d;
 }
-.ritual-coin:nth-child(1) { left: 0.4rem; top: 2.4rem; }
-.ritual-coin:nth-child(2) { left: 2.8rem; top: 0.6rem; }
-.ritual-coin:nth-child(3) { left: 5.2rem; top: 2.4rem; }
-.ritual-coin-set.is-held .ritual-coin:nth-child(1) { transform: rotate(-8deg); }
-.ritual-coin-set.is-held .ritual-coin:nth-child(2) { transform: rotate(4deg); }
-.ritual-coin-set.is-held .ritual-coin:nth-child(3) { transform: rotate(10deg); }
 
-.ritual-yarrow {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.8rem;
-  padding: 1.2rem;
-}
 .ritual-witness {
-  width: min(70%, 14rem);
+  position: absolute;
+  top: 18%;
+  left: 50%;
+  width: min(46%, 12rem);
   height: 2px;
+  transform: translateX(-50%);
   background: var(--gold);
   border-radius: 2px;
+  pointer-events: none;
 }
-.ritual-bundle {
-  display: flex;
-  width: min(100%, 18rem);
-  height: 11rem;
-  gap: 0.35rem;
-  align-items: stretch;
-  transition: gap 0.55s ease;
-}
-.ritual-half {
-  display: flex;
-  justify-content: space-evenly;
-  align-items: stretch;
-  min-width: 0;
-  transition: width 0.12s ease;
-}
-.ritual-half i {
+.ritual-stalk {
+  position: absolute;
+  left: 0;
+  top: 0;
   width: 2px;
-  height: 100%;
+  height: min(11rem, 58%);
   background: var(--ink);
   border-radius: 1px;
   opacity: 0.88;
+  pointer-events: none;
 }
-.ritual-split-count { margin: 0; }
 
-.ritual-opele-stage {
-  display: grid;
-  place-items: center;
-  color: var(--gold);
-}
+.ritual-opele-stage { color: var(--gold); }
 .ritual-opele-wrap {
-  height: min(70%, 22rem);
-  transition: transform 0.12s ease;
+  position: absolute;
+  left: 50%;
+  top: 54%;
+  height: min(78%, 22rem);
+  transform: translate(-50%, -46%);
+  pointer-events: none;
 }
-.ritual-opele-wrap.cast { transition: transform 0.55s ease; }
 .ritual-opele-wrap .ritual-opele,
 .ritual-opele-wrap .opele {
   height: 100%;
   width: auto;
   display: block;
-}
-.ritual-opele-wrap .opele g {
-  transition: transform 0.12s ease;
 }
 
 .reveal-grid { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 2.5rem; }
@@ -375,17 +362,34 @@ textarea { min-height: 7rem; resize: vertical; }
   flex: 1 1 18rem;
   min-width: min(100%, 18rem);
   max-width: 100%;
-  position: sticky;
-  top: 1rem;
-  max-height: calc(100dvh - 2rem);
-  overflow: auto;
-  padding-right: 0.2rem;
 }
 .reading-panel .prose { line-height: 1.7; }
 .reading-panel .prose p { margin: 0.9em 0; }
 .prose p { white-space: pre-wrap; }
 .receipt { color: var(--faint); font-size: 0.82rem; }
 .book { border-top: 1px solid var(--line); margin-top: 1rem; padding-top: 0.8rem; }
+.clarifier-row { margin-top: 1.4rem; display: grid; gap: 0.7rem; }
+.spread-clarifiers { display: flex; flex-wrap: wrap; gap: 1rem; }
+.clarify-panel {
+  margin-top: 1.4rem;
+  display: grid;
+  gap: 0.9rem;
+  max-width: 34rem;
+}
+.follow-ups {
+  border-top: 1px solid var(--line);
+  margin-top: 1.2rem;
+  padding-top: 0.9rem;
+  display: grid;
+  gap: 1rem;
+}
+.follow-turn.is-user { opacity: 0.92; }
+.follow-form { display: grid; gap: 0.7rem; }
+.follow-form textarea {
+  width: 100%;
+  min-height: 4.5rem;
+  resize: vertical;
+}
 
 .spread { display: flex; flex-wrap: wrap; gap: 0.9rem; }
 .spread-nine-square { display: grid; grid-template-columns: repeat(3, var(--card-w)); }
@@ -414,17 +418,30 @@ textarea { min-height: 7rem; resize: vertical; }
   transition: transform 0.55s ease;
 }
 .ocard-back {
-  display: grid;
-  place-items: center;
-  background:
-    radial-gradient(circle at 50% 42%, transparent 28%, rgba(215, 181, 122, 0.45) 29%, transparent 30%),
-    var(--bg-3);
+  display: block;
+  background-color: var(--bg);
+  background-repeat: repeat;
+  background-position: center center;
+  background-size: 83.138px 144px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='83.138' height='144' viewBox='0 0 83.138 144'%3E%3Cdefs%3E%3Cg id='sub'%3E%3Cpolygon points='0,-16 13.856,-8 13.856,8 0,16 -13.856,8 -13.856,-8' fill='none' stroke='%23e6e2d8' stroke-width='0.55' stroke-opacity='0.22' stroke-linejoin='round'/%3E%3Cg fill='%23e6e2d8'%3E%3Ccircle cx='0' cy='0' r='0.75' fill-opacity='0.42'/%3E%3Ccircle cx='0' cy='-10.667' r='0.45' fill-opacity='0.28'/%3E%3Ccircle cx='9.238' cy='-5.333' r='0.45' fill-opacity='0.28'/%3E%3Ccircle cx='9.238' cy='5.333' r='0.45' fill-opacity='0.28'/%3E%3Ccircle cx='0' cy='10.667' r='0.45' fill-opacity='0.28'/%3E%3Ccircle cx='-9.238' cy='5.333' r='0.45' fill-opacity='0.28'/%3E%3Ccircle cx='-9.238' cy='-5.333' r='0.45' fill-opacity='0.28'/%3E%3C/g%3E%3C/g%3E%3Cg id='flake'%3E%3Cpolygon points='0,-48 41.569,-24 41.569,24 0,48 -41.569,24 -41.569,-24' fill='none' stroke='%23e6e2d8' stroke-width='0.8' stroke-opacity='0.34' stroke-linejoin='round'/%3E%3Cuse href='%23sub' x='0' y='0'/%3E%3Cuse href='%23sub' x='0' y='-32'/%3E%3Cuse href='%23sub' x='27.713' y='-16'/%3E%3Cuse href='%23sub' x='27.713' y='16'/%3E%3Cuse href='%23sub' x='0' y='32'/%3E%3Cuse href='%23sub' x='-27.713' y='16'/%3E%3Cuse href='%23sub' x='-27.713' y='-16'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23flake' x='41.569' y='72'/%3E%3Cuse href='%23flake' x='0' y='0'/%3E%3Cuse href='%23flake' x='83.138' y='0'/%3E%3Cuse href='%23flake' x='0' y='144'/%3E%3Cuse href='%23flake' x='83.138' y='144'/%3E%3C/svg%3E");
+  box-shadow:
+    var(--shadow),
+    inset 0 0 0 5px var(--bg),
+    inset 0 0 0 6.5px rgba(230, 226, 216, 0.22);
+  user-select: none;
+  -webkit-user-drag: none;
 }
-.ocard-back b { font-family: var(--serif); letter-spacing: 0.14em; text-transform: uppercase; font-size: 0.72rem; }
 .ocard-face { transform: rotateY(180deg); overflow: hidden; }
 .ocard.turned .ocard-back { transform: rotateY(180deg); }
 .ocard.turned .ocard-face { transform: rotateY(0deg); }
-.ocard.active .ocard-face, .ocard.active .ocard-back { box-shadow: var(--shadow), inset 0 0 0 1px var(--gold); }
+.ocard.active .ocard-face { box-shadow: var(--shadow), inset 0 0 0 1px var(--gold); }
+.ocard.active .ocard-back {
+  box-shadow:
+    var(--shadow),
+    inset 0 0 0 1px var(--gold),
+    inset 0 0 0 5px var(--bg),
+    inset 0 0 0 6.5px rgba(230, 226, 216, 0.22);
+}
 .pos { display: block; margin-top: 0.4rem; color: var(--muted); font-size: 0.78rem; min-height: 2.2em; }
 
 .face { height: 100%; display: flex; flex-direction: column; padding: 0.55rem; }
@@ -453,7 +470,7 @@ textarea { min-height: 7rem; resize: vertical; }
 .glyph { flex: 1; display: grid; place-items: center; color: var(--gold); }
 .glyph svg { width: 64px; height: 64px; }
 
-.celtic { display: flex; gap: 1.5rem; align-items: center; width: max-content; max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+.celtic { display: flex; gap: 1.5rem; align-items: center; width: max-content; max-width: 100%; flex-wrap: wrap; }
 .celtic-board {
   display: grid;
   grid-template-columns: var(--card-w) calc(var(--card-h) + 8px) var(--card-w);
@@ -493,11 +510,11 @@ textarea { min-height: 7rem; resize: vertical; }
   z-index: 5;
   width: min(22.5rem, calc(100% - 12vw - 1.5rem));
   max-height: calc(100dvh - 5.85rem);
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 0 1.15rem;
-  gap: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  overflow: hidden;
+  padding: 0;
   background: var(--bg-2);
   border: 1px solid var(--line);
   border-top-color: rgba(215, 181, 122, 0.72);
@@ -511,16 +528,23 @@ textarea { min-height: 7rem; resize: vertical; }
 .library-detail textarea { min-height: 6.2rem; }
 .library-detail-bar {
   display: flex;
+  flex: none;
   justify-content: space-between;
   align-items: flex-start;
   gap: 0.8rem;
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  margin: 0 -1.15rem;
+  margin: 0;
   padding: 0.9rem 1.15rem 0.75rem;
   background: var(--bg-2);
   border-bottom: 1px solid var(--line);
+}
+.library-detail-body {
+  display: grid;
+  gap: 0.85rem;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.85rem 1.15rem;
 }
 .library-detail-title { min-width: 0; }
 .library-detail-title h2 {
@@ -556,13 +580,12 @@ textarea { min-height: 7rem; resize: vertical; }
 }
 .detail-file:has(input:disabled) { opacity: 0.45; cursor: not-allowed; }
 .detail-actions {
-  position: sticky;
-  bottom: 0;
+  flex: none;
   display: flex;
   flex-wrap: wrap;
   gap: 0.7rem;
   align-items: center;
-  margin: 0 -1.15rem;
+  margin: 0;
   padding: 0.85rem 1.15rem 1rem;
   background: var(--bg-2);
   border-top: 1px solid var(--line);
@@ -619,14 +642,11 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0
   .desk-plates .method-icon { width: 80px; height: 80px; }
   .page-mark { width: min(78vw, 58vh, 22rem); height: min(78vw, 58vh, 22rem); opacity: 0.1; }
   .method-title .method-icon { width: 52px; height: 52px; }
-  .reading-panel { position: static; max-height: none; }
   .top { align-items: flex-start; flex-direction: column; }
   :root { --card-w: 112px; --card-h: 184px; }
   .deck-lenormand { --card-w: 130px; --card-h: 183px; --card-radius: 4px; }
   .deck-tarot { --card-w: 102px; --card-h: 179px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ocard-back, .ocard-face, .method-icon,
-  .ritual-packet, .ritual-fan-card, .ritual-coin-set, .ritual-bundle, .ritual-half,
-  .ritual-opele-wrap, .ritual-opele-wrap .opele g { transition: none; }
+  .ocard-back, .ocard-face, .method-icon { transition: none; }
 }

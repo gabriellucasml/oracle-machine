@@ -90,24 +90,36 @@ export const DuplicateBody = z.object({
   name: z.string().trim().min(1).max(80),
 });
 
+const RitualSamples = z
+  .array(
+    z.object({
+      type: z.string().min(1).max(24),
+      t: z.number().finite(),
+      x: z.number().finite().optional(),
+      y: z.number().finite().optional(),
+    }),
+  )
+  .min(8, "The gesture needs at least eight samples.")
+  .max(800);
+
 export const CastBody = z.object({
   methodSlug: Slug,
   spreadId: z.string().min(1).max(40),
   question: z.string().max(500).optional().default(""),
   mechanic: z.enum(["fisher-yates", "weighted-repeat", "yarrow-stalk", "three-coin", "binary-figure"]).optional(),
   reversals: z.boolean().optional(),
-  ritual: z
-    .array(
-      z.object({
-        type: z.string().min(1).max(24),
-        t: z.number().finite(),
-        x: z.number().finite().optional(),
-        y: z.number().finite().optional(),
-      }),
-    )
-    .min(8, "The gesture needs at least eight samples.")
-    .max(800),
+  ritual: RitualSamples,
   clientEntropy: z.string().regex(/^[0-9a-fA-F]{32,128}$/).optional(),
+});
+
+export const ClarifyBody = z.object({
+  count: z.number().int().min(1).max(3).optional().default(1),
+  ritual: RitualSamples,
+  clientEntropy: z.string().regex(/^[0-9a-fA-F]{32,128}$/).optional(),
+});
+
+export const FollowUpBody = z.object({
+  question: z.string().trim().min(1).max(800),
 });
 
 export const SettingsBody = z.object({

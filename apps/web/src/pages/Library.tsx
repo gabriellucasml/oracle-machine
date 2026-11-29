@@ -56,16 +56,28 @@ export function LibraryPage() {
 
   useEffect(() => {
     if (!slug) return;
-    const nextView = slug === "ifa" && view === "cards" ? "meji" : view;
-    if (slug === "ifa" && view === "cards") setView("meji");
-    Promise.all([api.method(slug), api.objects(slug, slug === "ifa" ? nextView : view)])
+    const requestView = slug === "ifa" ? (view === "all" ? "all" : "meji") : "cards";
+    if (requestView !== view) {
+      setView(requestView);
+      return;
+    }
+    let cancelled = false;
+    setObjects([]);
+    setSelected(null);
+    Promise.all([api.method(slug), api.objects(slug, requestView)])
       .then(([methodBody, objectBody]) => {
+        if (cancelled) return;
         setMethod(methodBody.method);
         setObjects(objectBody.objects);
-        setSelected(null);
         setError("");
       })
-      .catch((caught: unknown) => setError(caught instanceof Error ? caught.message : "That desk was not found."));
+      .catch((caught: unknown) => {
+        if (cancelled) return;
+        setError(caught instanceof Error ? caught.message : "That desk was not found.");
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [slug, view]);
 
   const shown = objects.filter((object) => {
@@ -194,6 +206,7 @@ export function LibraryPage() {
               </div>
               <button className="detail-close" type="button" onClick={() => setSelected(null)}>Close</button>
             </div>
+            <div className="library-detail-body">
             <div className={`detail-portrait deck-${method.presentation}`}>
               <div className="mini-face">
                 <Face object={selected} presentation={method.presentation} />
@@ -250,6 +263,7 @@ export function LibraryPage() {
                 <textarea value={selected.reversedText} onChange={(event) => setSelected({ ...selected, reversedText: event.target.value })} />
               </label>
             )}
+            </div>
             <div className="detail-actions">
               <button className="primary" type="submit" disabled={uploading}>Revise</button>
               {saved && <span className="quiet">{saved}</span>}

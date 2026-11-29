@@ -3,6 +3,7 @@ import {
   castHexagram,
   castOdu,
   drawDeck,
+  drawRemaining,
   drawWeighted,
   hexagramByBits,
   type CounterStream,
@@ -166,4 +167,40 @@ export function resolveCast(
     figure: { kind: "bits", groups },
     title: draws.map((draw) => draw.object.name).join(" · "),
   };
+}
+
+function sortedDeck(objects: readonly ObjectDoc[]): ObjectDoc[] {
+  return objects.slice().sort((left, right) => left.rank - right.rank || left.key.localeCompare(right.key));
+}
+
+/** Deal clarifiers from what remains of a Fisher–Yates deck. */
+export function resolveClarify(
+  objects: readonly ObjectDoc[],
+  stream: CounterStream,
+  already: readonly Draw[],
+  count: number,
+  reversals: boolean,
+): Draw[] {
+  const dealt = drawRemaining(
+    stream,
+    sortedDeck(objects),
+    count,
+    already.map((draw) => draw.object.key),
+    reversals,
+  );
+  const offset = already.filter((draw) => draw.position.name.startsWith("Clarifier")).length;
+  return dealt.map((card, index) => ({
+    position: {
+      name: count === 1 && offset === 0 ? "Clarifier" : `Clarifier ${offset + index + 1}`,
+      prompt: "A clarifying card for the table.",
+    },
+    orientation: card.orientation,
+    object: snapOf(card.item),
+  }));
+}
+
+export function deckTitle(draws: readonly Draw[]): string {
+  return draws
+    .map((draw) => (draw.orientation === "reversed" ? `${draw.object.name}, reversed` : draw.object.name))
+    .join(" · ");
 }

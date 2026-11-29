@@ -17,7 +17,7 @@ export { IFA_BOUNDARY, ODU_PRINCIPALS, castOdu, compoundName, principalByBits } 
 export type { OduCast, OduPrincipal } from "./ifa.js";
 export { ENGINE_VERSION, MECHANICS, isMechanicId } from "./mechanics.js";
 export type { MechanicId } from "./mechanics.js";
-export { drawDeck, drawWeighted, fisherYates, indexForTicket, weightedIndex } from "./sample.js";
+export { drawDeck, drawRemaining, drawWeighted, fisherYates, indexForTicket, weightedIndex } from "./sample.js";
 export type { DeckDraw, Orientation } from "./sample.js";
 export { CounterStream, rejectionLimit, sampleSpace } from "./stream.js";
 

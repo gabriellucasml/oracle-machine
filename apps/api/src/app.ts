@@ -32,11 +32,13 @@ import {
   sniffImage,
   storeImage,
 } from "./images.js";
-import { interpretReading, testModel } from "./llm.js";
-import { resolveCast } from "./resolve.js";
+import { answerFollowUp, interpretReading, testModel } from "./llm.js";
+import { deckTitle, resolveCast, resolveClarify } from "./resolve.js";
 import {
   CastBody,
+  ClarifyBody,
   DuplicateBody,
+  FollowUpBody,
   Key,
   MethodInput,
   MethodPatch,
@@ -82,6 +84,12 @@ function publicReading(doc: WithId<ReadingDoc>, llmEnabled: boolean) {
     receipt: doc.receipt,
     corpusText: doc.corpusText,
     interpretation: doc.interpretation,
+    followUps: (doc.followUps ?? []).map((turn) => ({
+      role: turn.role,
+      content: turn.content,
+      at: turn.at.toISOString(),
+      model: turn.model,
+    })),
     llmEnabled,
   };
 }
@@ -212,7 +220,8 @@ export function buildApp(db: Db): FastifyInstance {
     const params = request.params as { slug: string };
     const query = request.query as { view?: string };
     const slug = Slug.parse(params.slug);
-    const view = query.view === "meji" || query.view === "all" ? query.view : "cards";
+    const asked = query.view === "meji" || query.view === "all" ? query.view : "cards";
+    const view = slug === "ifa" ? asked : "cards";
     const filter: Record<string, unknown> = { methodSlug: slug };
     if (view === "meji") filter["meta.meji"] = true;
     if (view === "cards") filter["meta.role"] = { $ne: "column" };
@@ -501,9 +510,88 @@ export function buildApp(db: Db): FastifyInstance {
       },
       corpusText,
       interpretation: null,
+      followUps: [],
     };
     const inserted = await readings.insertOne(doc);
     return reply.code(201).send(publicReading({ ...doc, _id: inserted.insertedId }, settings.llm.enabled));
+  });
+
+  app.post("/api/readings/:id/clarify", async (request) => {
+    const id = readingId((request.params as { id: string }).id);
+    const body = ClarifyBody.parse(request.body);
+    const reading = await readings.findOne({ _id: id });
+    if (!reading) throw new HttpError("That reading does not exist.", 404);
+    if (reading.mechanic !== "fisher-yates") {
+      throw new HttpError("Clarifiers are only drawn from a shuffled deck.");
+    }
+    if (reading.figure) throw new HttpError("This cast does not leave a deck to clarify from.");
+    const method = await methods.findOne({ slug: reading.methodSlug });
+    if (!method) throw new HttpError("That desk does not exist.", 404);
+    const population = await objects.find({ methodSlug: method.slug }).toArray();
+    const settings = await loadSettings(db);
+    const [remote, hardware] = await Promise.all([fetchEntropy(settings), Promise.resolve(hardwareEntropy())]);
+    const ritualHash = hashRitual(body.ritual);
+    const seed = mixSeed({
+      remote: remote.bytes,
+      hardware,
+      ritualHash,
+      browser: body.clientEntropy ? hexToBytes(body.clientEntropy) : null,
+    });
+    const stream = streamFromSeed(seed);
+    let added;
+    try {
+      added = resolveClarify(population, stream, reading.draws, body.count, reading.reversals);
+    } catch (error) {
+      if (error instanceof EngineError) throw new HttpError(error.message);
+      throw error;
+    }
+    const draws = [...reading.draws, ...added];
+    const corpusText = composeCorpus({
+      methodName: reading.methodName,
+      tradition: reading.tradition,
+      question: reading.question,
+      spread: reading.spread,
+      draws,
+      figure: reading.figure,
+    });
+    const title = deckTitle(draws);
+    await readings.updateOne(
+      { _id: id },
+      {
+        $set: {
+          draws,
+          corpusText,
+          title,
+          interpretation: null,
+        },
+      },
+    );
+    const next = await readings.findOne({ _id: id });
+    if (!next) throw new HttpError("That reading does not exist.", 404);
+    return publicReading(next, settings.llm.enabled);
+  });
+
+  app.post("/api/readings/:id/follow-up", async (request) => {
+    const id = readingId((request.params as { id: string }).id);
+    const body = FollowUpBody.parse(request.body);
+    const reading = await readings.findOne({ _id: id });
+    if (!reading) throw new HttpError("That reading does not exist.", 404);
+    const settings = await loadSettings(db);
+    try {
+      const { followUps } = await answerFollowUp(reading, settings, body.question);
+      await readings.updateOne({ _id: id }, { $set: { followUps } });
+      return {
+        followUps: followUps.map((turn) => ({
+          role: turn.role,
+          content: turn.content,
+          at: turn.at.toISOString(),
+          model: turn.model,
+        })),
+        llmEnabled: settings.llm.enabled,
+      };
+    } catch (error) {
+      throw new HttpError(error instanceof Error ? error.message : "The model could not answer.", 502);
+    }
   });
 
   app.get("/api/readings", async () => {
@@ -540,7 +628,10 @@ export function buildApp(db: Db): FastifyInstance {
     if (!reading) throw new HttpError("That reading does not exist.", 404);
     const settings = await loadSettings(db);
     const interpretation = await interpretReading(reading, settings, force);
-    await readings.updateOne({ _id: id }, { $set: { interpretation } });
+    await readings.updateOne(
+      { _id: id },
+      { $set: force ? { interpretation, followUps: [] } : { interpretation } },
+    );
     return { interpretation, llmEnabled: settings.llm.enabled };
   });
 

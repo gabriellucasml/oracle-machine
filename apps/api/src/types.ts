@@ -115,6 +115,13 @@ export type Interpretation = {
   note?: string;
 };
 
+export type FollowUp = {
+  role: "user" | "assistant";
+  content: string;
+  at: Date;
+  model?: string;
+};
+
 export type ReadingDoc = {
   createdAt: Date;
   question: string;
@@ -133,6 +140,7 @@ export type ReadingDoc = {
   receipt: Receipt;
   corpusText: string;
   interpretation: Interpretation | null;
+  followUps?: FollowUp[];
 };
 
 export type SettingsDoc = {

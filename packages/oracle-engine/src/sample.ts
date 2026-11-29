@@ -65,6 +65,23 @@ export function drawDeck<T>(
   }));
 }
 
+/** Shuffle what remains after excluding keys already on the table, then deal. */
+export function drawRemaining<T extends { key: string }>(
+  stream: CounterStream,
+  items: readonly T[],
+  count: number,
+  excludeKeys: readonly string[],
+  reversals: boolean,
+): DeckDraw<T>[] {
+  const blocked = new Set(excludeKeys);
+  const remaining = items.filter((item) => !blocked.has(item.key));
+  if (remaining.length === 0) throw new EngineError("The deck has no cards left to deal.");
+  if (count > remaining.length) {
+    throw new EngineError("There are not enough cards left for that many clarifiers.");
+  }
+  return drawDeck(stream, remaining, count, reversals);
+}
+
 export function drawWeighted<T extends { weight: number }>(
   stream: CounterStream,
   items: readonly T[],

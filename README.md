@@ -39,11 +39,13 @@ docker compose up --build
 With Ollama on the same network:
 
 ```bash
-docker compose --profile ai up --build
-docker compose exec ollama ollama pull llama3.2
+scripts/compose --profile ai up --build
+scripts/compose exec ollama ollama pull llama3.2
 ```
 
-Then in Settings, turn the model on. The API reaches Ollama at `http://ollama:11434`. The model has to be pulled before a reading can use it. Ports are bound to localhost.
+`scripts/compose` runs `docker compose`. When `docker info` lists an NVIDIA GPU it also merges `docker-compose.gpu.yml`, which reserves every NVIDIA device for Ollama. The daemon lists that GPU only after the NVIDIA Container Toolkit is installed and configured (`nvidia-ctk runtime configure --runtime=docker`, then restart Docker). Until then Ollama stays on the CPU. Compose refuses a service that reserved a GPU the daemon cannot provide, so the GPU file is not part of the plain `docker compose` path. The next `up` through the script recreates the container on the GPU.
+
+Then in Settings, turn the model on. The API reaches Ollama at `http://ollama:11434`. The model has to be pulled before a reading can use it. The desk is published on the machine's network address, port 4173. Another device on the same network opens that address. Mongo, the API port, and Ollama stay on localhost. The desk's nginx carries `/api` to the API container.
 
 Local development needs MongoDB on `127.0.0.1:27017`. Compose publishes that port:
 

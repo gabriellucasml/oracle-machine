@@ -1,8 +1,8 @@
 import { IFA_BOUNDARY } from "@oracle/engine";
-import type { ReadingDoc, SettingsDoc } from "./types.js";
+import type { FollowUp, ReadingDoc, SettingsDoc } from "./types.js";
 import { openSeal } from "./secrets.js";
 
-type ChatMessage = { role: "system" | "user"; content: string };
+type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
 
 export function cartomantMessages(reading: ReadingDoc): ChatMessage[] {
   const rules = [
@@ -99,6 +99,55 @@ export async function interpretReading(reading: ReadingDoc, settings: SettingsDo
       text: reading.corpusText,
       note: `The model could not be reached (${clip(error)}). This is the book text.`,
     };
+  }
+}
+
+function followUpMessages(reading: ReadingDoc, question: string): ChatMessage[] {
+  const base = cartomantMessages(reading);
+  const messages: ChatMessage[] = [
+    {
+      role: "system",
+      content: [
+        base[0]!.content,
+        "The person may ask follow-up questions about this cast.",
+        "Answer in clear prose, one to four short paragraphs. Stay with the cards, lines, or figures already on the table, including any clarifiers.",
+        "Do not invent new draws. Do not restart the whole reading unless they ask you to.",
+      ].join("\n\n"),
+    },
+    base[1]!,
+  ];
+  if (reading.interpretation?.text) {
+    messages.push({ role: "assistant", content: reading.interpretation.text });
+  }
+  for (const turn of reading.followUps ?? []) {
+    messages.push({ role: turn.role, content: turn.content });
+  }
+  messages.push({ role: "user", content: question });
+  return messages;
+}
+
+export async function answerFollowUp(
+  reading: ReadingDoc,
+  settings: SettingsDoc,
+  question: string,
+): Promise<{ followUps: FollowUp[]; note?: string }> {
+  if (!settings.llm.enabled) {
+    throw new Error("The cartomant is off. Turn on the model in Settings.");
+  }
+  const prior = reading.followUps ?? [];
+  const askedAt = new Date();
+  const userTurn: FollowUp = { role: "user", content: question, at: askedAt };
+  try {
+    const text = await complete(settings, followUpMessages(reading, question));
+    const reply: FollowUp = {
+      role: "assistant",
+      content: text,
+      at: new Date(),
+      model: `${settings.llm.provider}:${settings.llm.model}`,
+    };
+    return { followUps: [...prior, userTurn, reply] };
+  } catch (error) {
+    throw new Error(clip(error));
   }
 }
 

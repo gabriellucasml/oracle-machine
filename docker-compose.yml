@@ -36,7 +36,7 @@ services:
       dockerfile: apps/web/Dockerfile
     restart: unless-stopped
     ports:
-      - "127.0.0.1:4173:80"
+      - "4173:80"
     depends_on:
       - api
 

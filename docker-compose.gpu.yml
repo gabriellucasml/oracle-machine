@@ -1,0 +1,12 @@
+# Merged by scripts/compose only when Docker can allocate an NVIDIA GPU.
+# A reservation Compose cannot meet fails the service, so this file stays
+# out of the CPU path.
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

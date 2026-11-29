@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { api } from "../api";
+import { MODEL_LINES, OracleLoader } from "../components/loaders/OracleLoader";
 import type { Settings } from "../types";
 
 export function SettingsPage() {
@@ -8,6 +9,7 @@ export function SettingsPage() {
   const [clearKey, setClearKey] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [testing, setTesting] = useState(false);
 
   useEffect(() => {
     api.settings().then(setSettings).catch((caught: unknown) => {
@@ -134,16 +136,21 @@ export function SettingsPage() {
           <button
             className="ghost"
             type="button"
+            disabled={testing}
             onClick={() => {
+              setTesting(true);
+              setMessage("");
+              setError("");
               void api.testModel().then((result) => {
                 setMessage(result.ok ? `Model answered: ${result.message}` : result.message);
                 setError(result.ok ? "" : result.message);
-              }).catch((caught: unknown) => setError(caught instanceof Error ? caught.message : "The test failed."));
+              }).catch((caught: unknown) => setError(caught instanceof Error ? caught.message : "The test failed.")).finally(() => setTesting(false));
             }}
           >
             Test the model
           </button>
         </div>
+        {testing && <OracleLoader lines={MODEL_LINES} />}
       </form>
     </section>
   );

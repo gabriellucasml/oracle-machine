@@ -43,6 +43,13 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ force }),
     }),
+  clarify: (id: string, body: { count?: number; ritual: RitualSample[]; clientEntropy?: string }) =>
+    request<Reading>(`/api/readings/${id}/clarify`, { method: "POST", body: JSON.stringify(body) }),
+  followUp: (id: string, question: string) =>
+    request<{ followUps: Reading["followUps"]; llmEnabled: boolean }>(`/api/readings/${id}/follow-up`, {
+      method: "POST",
+      body: JSON.stringify({ question }),
+    }),
   settings: () => request<Settings>("/api/settings"),
   saveSettings: (body: unknown) => request<Settings>("/api/settings", { method: "PUT", body: JSON.stringify(body) }),
   testModel: () => request<{ ok: boolean; message: string }>("/api/settings/test", { method: "POST" }),

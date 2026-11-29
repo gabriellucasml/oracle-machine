@@ -79,13 +79,12 @@ export function OpeleCord() {
 }
 
 /** Neutral closed shells for the ritual handle; the reading shows the cast bits. */
-export function RitualOpele({ swing = 0 }: { swing?: number }) {
-  const reduced = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const angle = reduced ? 0 : swing;
+export function RitualOpele({ angle = 0, grip = false }: { angle?: number; grip?: boolean }) {
   return (
-    <svg className="opele ritual-opele" viewBox="56 8 88 158" role="img" aria-label="Ọ̀pẹ̀lẹ̀ chain">
-      <g style={{ transformOrigin: "100px 15.2px", transform: `rotate(${angle * 0.35}deg)` }}>
+    <svg className="opele ritual-opele" viewBox="4 2 192 170" role="img" aria-label="Ọ̀pẹ̀lẹ̀ chain">
+      <g style={{ transformOrigin: "100px 15.2px", transform: `rotate(${angle}deg)` }}>
         <OpeleCord />
+        {grip && <circle cx="100" cy="15.2" r="8.6" fill="none" stroke="currentColor" strokeWidth="1.2" />}
         {placeSeeds("0000", -32)}
         {placeSeeds("0000", 32)}
       </g>
